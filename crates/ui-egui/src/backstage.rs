@@ -849,9 +849,13 @@ mod tests {
     fn workspace_about_keeps_license_and_framework_credits() {
         use egui_kittest::{Harness, kittest::Queryable};
         let tokens = crate::theme::Theme::DEFAULT.tokens();
-        let view = Harness::builder().with_size(egui::vec2(920.0, 900.0)).with_accessibility_check(false).build_ui(|ui| {
-            about_page(ui, std::path::Path::new("logs"), None, &crate::update::Status::Idle, true, &tokens, &mut Vec::new());
-        });
+        let view = Harness::builder()
+            .with_size(egui::vec2(920.0, 900.0))
+            .with_context_setup(crate::pictures::install)
+            .with_accessibility_check(false)
+            .build_ui(|ui| {
+                about_page(ui, std::path::Path::new("logs"), None, &crate::update::Status::Idle, true, &tokens, &mut Vec::new());
+            });
         assert!(view.query_by_label(REPOSITORY).is_none());
         assert!(view.query_by_label("Check for updates").is_none());
         assert!(view.query_by_label(crate::tl_id!("ui.officeimo")).is_some());
