@@ -1191,6 +1191,7 @@ pub struct NoteCraftApp {
     window_requests: Vec<crate::windows::Request>,
     secondary_window: bool,
     native_hosted: bool,
+    workspace_hosted: bool,
     native_close: std::cell::Cell<bool>,
     page_revision: Option<crate::windows::Revision>,
     watcher: notecraft_engine::FileWatcher,
@@ -1532,6 +1533,7 @@ impl NoteCraftApp {
             window_requests: Vec::new(),
             secondary_window: false,
             native_hosted: false,
+            workspace_hosted: false,
             native_close: std::cell::Cell::new(false),
             page_revision: None,
             watcher: notecraft_engine::FileWatcher::new(),
@@ -1638,6 +1640,12 @@ impl NoteCraftApp {
             voice,
             welcome_notebook_setup: None,
         }
+    }
+
+    /// Uses the account workspace's file and release interface.
+    pub fn with_workspace_host(mut self, hosted: bool) -> Self {
+        self.workspace_hosted = hosted;
+        self
     }
 
     /// Installs the application-owned action behind the Welcome notebook step of the first-use
@@ -4298,7 +4306,7 @@ impl NoteCraftApp {
         right.add_space(4.0);
         self.language_menu(&mut right, on);
         right.add_space(10.0);
-        if !self.compact {
+        if !self.compact && !self.workspace_hosted {
             self.discord_link(&mut right, on);
             right.add_space(10.0);
         }
@@ -4528,6 +4536,7 @@ impl NoteCraftApp {
                 self.ui_scale,
                 self.auto_switch,
                 self.update_check_off,
+                self.workspace_hosted,
                 &update,
                 &mut copy,
                 &mut account,

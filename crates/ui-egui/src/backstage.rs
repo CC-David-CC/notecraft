@@ -192,6 +192,7 @@ pub fn show(
     ui_scale: u16,
     auto_switch: bool,
     update_check_off: bool,
+    workspace_hosted: bool,
     update: &crate::update::Status,
     copy: &mut CopyChoice,
     account: &mut AccountChoice,
@@ -215,7 +216,7 @@ pub fn show(
                     "Share" | "Export" => {
                         *export_acts = crate::portable::show(ui, export, review, t);
                     }
-                    "About" => about_page(ui, telemetry_root, session_id, update, t, &mut acts),
+                    "About" => about_page(ui, telemetry_root, session_id, update, workspace_hosted, t, &mut acts),
                     "Options" => options_page(
                         ui,
                         telemetry_root,
@@ -227,6 +228,7 @@ pub fn show(
                         ui_scale,
                         auto_switch,
                         update_check_off,
+                        workspace_hosted,
                         update,
                         t,
                         &mut acts,
@@ -593,6 +595,7 @@ fn about_page(
     telemetry_root: &std::path::Path,
     session_id: Option<&str>,
     update: &crate::update::Status,
+    workspace_hosted: bool,
     t: &Tokens,
     acts: &mut Vec<Act>,
 ) {
@@ -610,24 +613,34 @@ fn about_page(
         });
     });
     ui.add_space(14.0);
-    version_and_updates(ui, update, t, acts);
-    ui.add_space(14.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.the_code")).size(14.0).color(t.strong));
-    ui.hyperlink_to(REPOSITORY, REPOSITORY);
-    ui.add_space(4.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.issues_the_roadmap_and_the_documentation_are_all_the_2beb6e100f")).size(11.5).color(t.muted));
-    ui.add_space(14.0);
+    if !workspace_hosted {
+        version_and_updates(ui, update, t, acts);
+        ui.add_space(14.0);
+        ui.label(egui::RichText::new(crate::tl_id!("ui.the_code")).size(14.0).color(t.strong));
+        ui.hyperlink_to(REPOSITORY, REPOSITORY);
+        ui.add_space(4.0);
+        ui.label(egui::RichText::new(crate::tl_id!("ui.issues_the_roadmap_and_the_documentation_are_all_the_2beb6e100f")).size(11.5).color(t.muted));
+        ui.add_space(14.0);
+    }
     ui.label(egui::RichText::new(crate::tl_id!("ui.licence")).size(14.0).color(t.strong));
     ui.label(egui::RichText::new(crate::tl_id!("ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0")).size(11.5).color(t.muted));
     ui.add_space(14.0);
     ui.label(egui::RichText::new(crate::tl_id!("ui.built_with")).size(14.0).color(t.strong));
-    ui.hyperlink_to(crate::tl_id!("ui.egui_and_eframe"), "https://github.com/emilk/egui");
+    if workspace_hosted {
+        ui.label(crate::tl_id!("ui.egui_and_eframe"));
+    } else {
+        ui.hyperlink_to(crate::tl_id!("ui.egui_and_eframe"), "https://github.com/emilk/egui");
+    }
     ui.label(egui::RichText::new(crate::tl_id!("ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f")).size(11.5).color(t.muted));
     ui.add_space(14.0);
     ui.label(egui::RichText::new(crate::tl_id!("ui.onenote_import")).size(14.0).color(t.strong));
     ui.horizontal_wrapped(|ui| {
         ui.label(egui::RichText::new(crate::tl_id!("ui.powered_by")).size(11.5).color(t.muted));
-        ui.hyperlink_to(crate::tl_id!("ui.officeimo"), "https://github.com/EvotecIT/OfficeIMO");
+        if workspace_hosted {
+            ui.label(crate::tl_id!("ui.officeimo"));
+        } else {
+            ui.hyperlink_to(crate::tl_id!("ui.officeimo"), "https://github.com/EvotecIT/OfficeIMO");
+        }
         ui.label(egui::RichText::new(crate::tl_id!("ui.under_the")).size(11.5).color(t.muted));
         ui.hyperlink_to(crate::tl_id!("ui.mit_license"), "https://github.com/EvotecIT/OfficeIMO/blob/master/LICENSE");
         ui.label(egui::RichText::new(crate::tl_id!("ui.many_thanks_to_its_authors_and_contributors")).size(11.5).color(t.muted));
@@ -665,6 +678,7 @@ fn options_page(
     ui_scale: u16,
     auto_switch: bool,
     update_check_off: bool,
+    workspace_hosted: bool,
     update: &crate::update::Status,
     t: &Tokens,
     acts: &mut Vec<Act>,
@@ -734,15 +748,17 @@ fn options_page(
     }
     ui.label(egui::RichText::new(crate::tl_id!("ui.auto_switch_tip")).size(11.5).color(t.muted));
     ui.add_space(12.0);
-    // Shown here too: Options is where someone asked for a log looks, and an older build may
-    // not have the option they were told about.
-    version_and_updates(ui, update, t, acts);
-    // Off by default: a start checks GitHub. Ticking this turns the start check off; Options still checks.
-    let mut off = update_check_off;
-    if ui.checkbox(&mut off, crate::tl_id!("ui.update_check_off_at_start")).changed() {
-        acts.push(Act::SetUpdateCheckOff(off));
+    if !workspace_hosted {
+        // Shown here too: Options is where someone asked for a log looks, and an older build may
+        // not have the option they were told about.
+        version_and_updates(ui, update, t, acts);
+        // Off by default: a start checks GitHub. Ticking this turns the start check off; Options still checks.
+        let mut off = update_check_off;
+        if ui.checkbox(&mut off, crate::tl_id!("ui.update_check_off_at_start")).changed() {
+            acts.push(Act::SetUpdateCheckOff(off));
+        }
+        ui.add_space(12.0);
     }
-    ui.add_space(12.0);
     ui.label(egui::RichText::new(crate::tl_id!("ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0")).strong().color(t.strong));
     ui.add_space(12.0);
     ui.label(egui::RichText::new(crate::tl_id!("ui.local_diagnostics_and_usage")).strong().size(15.0).color(t.strong));
@@ -830,6 +846,19 @@ mod tests {
     }
 
     #[test]
+    fn workspace_about_keeps_license_and_framework_credits() {
+        use egui_kittest::{Harness, kittest::Queryable};
+        let tokens = crate::theme::Theme::DEFAULT.tokens();
+        let view = Harness::builder().with_size(egui::vec2(920.0, 900.0)).with_accessibility_check(false).build_ui(|ui| {
+            about_page(ui, std::path::Path::new("logs"), None, &crate::update::Status::Idle, true, &tokens, &mut Vec::new());
+        });
+        assert!(view.query_by_label(REPOSITORY).is_none());
+        assert!(view.query_by_label("Check for updates").is_none());
+        assert!(view.query_by_label(crate::tl_id!("ui.officeimo")).is_some());
+        assert!(view.query_by_label(crate::tl_id!("ui.mit_license")).is_some());
+    }
+
+    #[test]
     fn about_says_where_the_code_lives_and_asks_for_nothing() {
         let t = crate::theme::Theme::DEFAULT.tokens();
         let ctx = egui::Context::default();
@@ -849,6 +878,7 @@ mod tests {
                 &crate::i18n::available_languages(),
                 100,
                 true,
+                false,
                 false,
                 &crate::update::Status::Idle,
                 &mut CopyChoice::default(),
