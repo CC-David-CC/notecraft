@@ -19,6 +19,10 @@ with zipfile.ZipFile(sys.argv[1], 'w', compression=zipfile.ZIP_DEFLATED, compres
         for path in sorted(root.rglob('*')):
             if path.is_file():
                 data = path.read_bytes()
+                # The bundled import lesson credits OfficeIMO and links to its license.
+                if path.parent.name == 'importing-onenote':
+                    data = data.replace(b'<a href="https://github.com/EvotecIT/OfficeIMO">OfficeIMO</a>', b'OfficeIMO')
+                    data = data.replace(b'[OfficeIMO](https://github.com/EvotecIT/OfficeIMO)', b'OfficeIMO')
                 digest = hashlib.sha256(data).hexdigest()
                 files[path.relative_to(root).as_posix()] = digest
                 if digest not in seen:
