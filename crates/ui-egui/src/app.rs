@@ -1645,7 +1645,30 @@ impl NoteCraftApp {
     /// Uses the account workspace's file and release interface.
     pub fn with_workspace_host(mut self, hosted: bool) -> Self {
         self.workspace_hosted = hosted;
+        if hosted {
+            // The host offers getting started in Help. Skipping must not record consent.
+            self.skip_first_use_wizard();
+        }
         self
+    }
+
+    /// A new workspace window gets the same editable page as File > New.
+    /// Never seed a notebook opened from Files, even one with no pages.
+    pub fn start_workspace_notebook(&mut self) -> Result<(), String> {
+        if !self.workspace_hosted || !self.session.tree().is_empty() {
+            return Ok(());
+        }
+        if self.session.settings.get("telemetry_level").is_none() {
+            self.session.settings.set("telemetry_level", "none").map_err(|e| e.to_string())?;
+        }
+        let Some(Output::Path(dir)) = self.run("notebook.create", &params(&[("name", "My Notebook")])) else {
+            return Err(self.status.clone());
+        };
+        self.open_path(&dir.to_string_lossy());
+        if self.status_is_error {
+            return Err(self.status.clone());
+        }
+        Ok(())
     }
 
     /// Installs the application-owned action behind the Welcome notebook step of the first-use
@@ -1661,9 +1684,9 @@ impl NoteCraftApp {
     fn first_use_wizard(&self) -> Dialog {
         Dialog::FirstUseWizard {
             step: 0,
-            level: self.session.settings.get("telemetry_level").unwrap_or_else(|| "debug".to_string()),
+            level: self.session.settings.get("telemetry_level").unwrap_or_else(|| if self.workspace_hosted { "none" } else { "debug" }.to_string()),
             format: self.session.settings.global_format().0,
-            add_demo: true,
+            add_demo: !self.workspace_hosted,
             error: None,
         }
     }
@@ -13139,6 +13162,27 @@ mod alert_tests {
         app.open_notebooks_from_folder(empty);
         assert!(app.editor.is_none(), "an empty notebook cannot display another notebook's page");
         assert!(app.pad.is_none(), "stale ink cannot remain attached to an empty notebook");
+    }
+
+    #[test]
+    fn workspace_start_opens_once_without_acknowledging_setup() {
+        let t = notecraft_store::testing::TempDir::new("workspace-start");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let root = t.path().join("notebooks");
+        let session = Session::new(&root, settings.clone()).expect("session");
+        let mut app = NoteCraftApp::new(session);
+        assert!(matches!(app.dialog, Some(Dialog::FirstUseWizard { .. })));
+        app = app.with_workspace_host(true);
+        assert!(app.dialog.is_none());
+        assert!(matches!(app.first_use_wizard(), Dialog::FirstUseWizard { level, add_demo: false, .. } if level == "none"));
+        app.start_workspace_notebook().expect("start");
+        assert!(app.editor.is_some());
+        assert_eq!(settings.get("telemetry_level").as_deref(), Some("none"));
+        assert!(settings.get("privacy_welcome_seen").is_none());
+        settings.set("telemetry_level", "debug").expect("saved preference");
+        app.start_workspace_notebook().expect("already started");
+        assert_eq!(app.session.tree().len(), 1);
+        assert_eq!(settings.get("telemetry_level").as_deref(), Some("debug"));
     }
 
     #[test]

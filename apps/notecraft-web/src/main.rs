@@ -351,7 +351,11 @@ mod web {
                             }
                             Ok(destination)
                         });
-                        let app = app.with_workspace_host(get(&js_sys::global().into(), "webosNotebook").is_object());
+                        let host = get(&js_sys::global().into(), "webosNotebook");
+                        let mut app = app.with_workspace_host(host.is_object());
+                        if host.is_object() && get(&host, "newNotebook").as_bool() == Some(true) {
+                            app.start_workspace_notebook()?;
+                        }
                         Ok(Box::new(Web { app, persist, unsaved: None }))
                     }),
                 )

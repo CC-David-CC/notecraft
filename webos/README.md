@@ -4,6 +4,8 @@ NoteCraft uses the same Rust editor, notebook tree and page formats as its deskt
 
 A `.notecraft` file is a ZIP containing the native notebook directories under `NoteCraft/`. HTML, Markdown, attachments and settings stay alongside their pages. Each save uses the previous Files revision. If another window saves first, save a separate copy to preserve your edits. Archives have a 64 MiB total uncompressed size limit and support up to 8,192 entries.
 
+New WebOS windows open an editable page. Use **Help** for getting started. Logging defaults to Off. Check **File > Options** for saved settings. Opening a file never inserts starter pages. Skipping setup does not record a privacy acknowledgement.
+
 ## Build and test
 
 Use the Rust toolchain in `rust-toolchain.toml`, the wasm32-unknown-unknown target, and the wasm-bindgen CLI version in Cargo.lock. From the repository root, run the following commands.

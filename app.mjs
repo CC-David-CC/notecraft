@@ -59,6 +59,7 @@ export function mount(host) {
     b.type='button'; b.textContent=label; b.disabled=true;
     b.addEventListener('click', () => void action().catch(error => message(error.message)), {signal});
     toolbar.append(b); buttons.push(b);
+    return b;
   }
   function schedule() {
     if (!binding || !loaded || paused || !changed() || signal.aborted || pending) return;
@@ -85,8 +86,37 @@ export function mount(host) {
   });
   button('Save', () => save(false));
   button('Save as…', () => save(true));
+  const guide = document.createElement('section');
+  guide.className = 'notecraft-guide';
+  guide.setAttribute('aria-label','Getting started');
+  guide.hidden = true;
+  const heading = document.createElement('strong');
+  heading.textContent = 'Getting started';
+  guide.append(heading);
+  for (const line of [
+    'Click the title to name a page. Click below the date to write your first note.',
+    'Choose Save to name the notebook in Files. Use Open to return to it or Save as to make a copy.',
+    'Logging starts off in new notebooks. Review your saved choice in File > Options.'
+  ]) {
+    const p = document.createElement('p');
+    p.textContent = line;
+    guide.append(p);
+  }
+  function showHelp(open) {
+    guide.hidden = !open;
+    help.setAttribute('aria-expanded',String(open));
+  }
+  const help = button('Help', async () => showHelp(guide.hidden));
+  help.setAttribute('aria-expanded','false');
+  element.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !guide.hidden) {
+      event.stopPropagation();
+      showHelp(false);
+      help.focus();
+    }
+  }, {signal});
   toolbar.append(status);
-  element.append(style,toolbar,frame);
+  element.append(style,toolbar,guide,frame);
   message('Opening NoteCraft…');
 
   function flush() {
@@ -149,6 +179,7 @@ export function mount(host) {
   const firstFrame = new Promise((resolve,reject) => {markReady=resolve; failReady=reject;});
   firstFrame.catch(() => {});
   const api = {
+    get newNotebook() { return !binding && !entries.size; },
     files: async root => { check(); if (root !== 'browser:/NoteCraft') throw Error('Unknown notebook root.');
       return [...entries.keys()].map(key=>'browser:/NoteCraft/'+key); },
     read: async path => {check(); return entries.get(storagePath(path));},
@@ -211,9 +242,8 @@ export function mount(host) {
       const manifest = JSON.parse(new TextDecoder().decode(bundle.get('editions.json')));
       check(); welcomeBundle={manifest,entries:bundle};
     };
-    // First-time setup offers either official notebook edition. Existing projects can open immediately.
-    if (!entries.has('.notecraft/settings.toml')) await loadWelcome();
-    else void loadWelcome().catch(error => message(error.message));
+    // Only the optional setup after a preferences reset needs the sample notebook.
+    void loadWelcome().catch(() => {});
     frame.addEventListener('webos-notecraft-attach', () => {
       check();
       Object.defineProperty(frame.contentWindow,'webosNotebook',{value:api});
